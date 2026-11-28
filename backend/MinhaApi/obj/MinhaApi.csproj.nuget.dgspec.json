@@ -54,10 +54,6 @@
               "target": "Package",
               "version": "[0.105.1, )"
             },
-            "CsvHelper": {
-              "target": "Package",
-              "version": "[34.1.0, )"
-            },
             "MailKit": {
               "target": "Package",
               "version": "[5.0.0, )"

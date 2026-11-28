@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
-using CsvHelper;
-using CsvHelper.Configuration;
 
 namespace MinhaApi.Services;
 
@@ -82,7 +80,7 @@ public class ExportService : IExportService
         return ms.ToArray();
     }
 
-    // ───────────── CSV (CsvHelper) ─────────────
+    // ───────────── CSV (sem biblioteca) ─────────────
     private static string Formatar(object? v) => v switch
     {
         null => "",
@@ -93,30 +91,31 @@ public class ExportService : IExportService
         _ => v.ToString() ?? ""
     };
 
+    private static string CampoCsv(object? v)
+    {
+        var s = Formatar(v);
+
+        // texto começando com = + - @ pode virar fórmula no Excel: neutraliza
+        if (v is string && s.Length > 0 && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@'))
+            s = "'" + s;
+
+        if (s.Contains(';') || s.Contains('"') || s.Contains('\n') || s.Contains('\r'))
+            s = "\"" + s.Replace("\"", "\"\"") + "\"";
+
+        return s;
+    }
+
     private static byte[] ParaCsv<T>(IEnumerable<T> dados)
     {
         var props = typeof(T).GetProperties();
+        var sb = new StringBuilder();
 
-        var cfg = new CsvConfiguration(Pt)
-        {
-            Delimiter = ";",                              // Excel pt-BR espera ponto e vírgula
-            InjectionOptions = InjectionOptions.Escape    // neutraliza células começando com = + - @
-        };
+        sb.AppendLine(string.Join(';', props.Select(p => CampoCsv(Titulo(p.Name)))));
+        foreach (var item in dados)
+            sb.AppendLine(string.Join(';', props.Select(p => CampoCsv(p.GetValue(item)))));
 
-        using var ms = new MemoryStream();
-        // UTF-8 com BOM: o Excel mostra os acentos corretamente
-        using (var sw = new StreamWriter(ms, new UTF8Encoding(true), leaveOpen: true))
-        using (var csv = new CsvWriter(sw, cfg))
-        {
-            foreach (var p in props) csv.WriteField(Titulo(p.Name));
-            csv.NextRecord();
-
-            foreach (var item in dados)
-            {
-                foreach (var p in props) csv.WriteField(Formatar(p.GetValue(item)));
-                csv.NextRecord();
-            }
-        }
-        return ms.ToArray();
+        // UTF-8 com BOM para o Excel mostrar os acentos
+        var bom = new UTF8Encoding(true).GetPreamble();
+        return bom.Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
     }
 }

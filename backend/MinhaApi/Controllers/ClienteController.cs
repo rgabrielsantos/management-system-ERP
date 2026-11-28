@@ -11,10 +11,13 @@ public class ClienteController :
 ControllerBase
 {
     private readonly IClienteService _service;
+    private readonly IExportService _export;
 
-    public ClienteController(
-        IClienteService service
-    ) => _service = service;
+    public ClienteController(IClienteService service, IExportService export)
+    {
+        _service = service;
+        _export = export;
+    }
 
     [HttpGet]
 
@@ -22,6 +25,26 @@ ControllerBase
     {
         var clientes = _service.GetAll();
         return Ok(clientes);
+    }
+
+        // GET /api/cliente/exportar?formato=xlsx   (ou csv)
+    [HttpGet("exportar")]
+    public IActionResult Exportar([FromQuery] string formato = "xlsx")
+    {
+        if (!_export.FormatoValido(formato))
+            return BadRequest(new { message = "Formato inválido. Use xlsx ou csv." });
+
+        var dados = _service.GetAll().Select(c => new
+        {
+            c.Id,
+            c.Nome,
+            c.Email,
+            Cpf = Formatadores.Cpf(c.Cpf),
+            c.Ativo
+        });
+
+        var arquivo = _export.Gerar(dados, "clientes", formato);
+        return File(arquivo.Bytes, arquivo.ContentType, arquivo.NomeArquivo);
     }
 
     [HttpGet("{id}")]
