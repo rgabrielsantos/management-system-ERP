@@ -10,10 +10,13 @@ public class ProdutoController
     : ControllerBase
 {
     private readonly IProdutoService _service;
+    private readonly IExportService _export;
 
-    public ProdutoController(
-        IProdutoService service)
-        => _service = service;
+    public ProdutoController(IProdutoService service, IExportService export)
+    {
+        _service = service;
+        _export = export;
+    }
 
     // GET /api/produto
     [HttpGet]
@@ -21,6 +24,26 @@ public class ProdutoController
     {
         var produtos = _service.GetAll();
         return Ok(produtos);
+    }
+
+        // GET /api/produto/exportar?formato=xlsx   (ou csv)
+    [HttpGet("exportar")]
+    public IActionResult Exportar([FromQuery] string formato = "xlsx")
+    {
+        if (!_export.FormatoValido(formato))
+            return BadRequest(new { message = "Formato inválido. Use xlsx ou csv." });
+
+        var dados = _service.GetAll().Select(p => new
+        {
+            p.Id,
+            p.Nome,
+            p.Preco,
+            p.Estoque,
+            p.Ativo
+        });
+
+        var arquivo = _export.Gerar(dados, "produtos", formato);
+        return File(arquivo.Bytes, arquivo.ContentType, arquivo.NomeArquivo);
     }
 
     // GET /api/produto/1

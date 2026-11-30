@@ -1,3 +1,4 @@
+using QuestPDF.Infrastructure;
 using MinhaApi.Repositories;
 using MinhaApi.Services;
 using System.Text;
@@ -6,6 +7,8 @@ using Microsoft.IdentityModel.Tokens;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var jwtKey = builder.Configuration["Jwt:Key"]!;
 builder.Services
@@ -33,7 +36,8 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("http://localhost:5173", "http://localhost:5174")
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .WithExposedHeaders("Content-Disposition");
     });
 });
 
@@ -89,7 +93,10 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
-
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.AddSingleton<IEmailService, EmailService>();
+builder.Services.AddSingleton<IPdfService, PdfService>();
+builder.Services.AddSingleton<IExportService, ExportService>();
 var app = builder.Build();
 
 

@@ -1,11 +1,1 @@
-{
-  "Version": 1,
-  "Hash": "CqBU55meJkXfg+Yph4c7An4V05t0CU9ulrIzZ+72laY=",
-  "Source": "MinhaApi",
-  "BasePath": "_content/MinhaApi",
-  "Mode": "Default",
-  "ManifestType": "Build",
-  "ReferencedProjectsConfiguration": [],
-  "DiscoveryPatterns": [],
-  "Assets": []
-}
+{"Version":1,"Hash":"ae63XqK1vLdyTagWkamlSyYBE3xi1OBfgoumk+PE9TQ=","Source":"MinhaApi","BasePath":"/","Mode":"Root","ManifestType":"Build","ReferencedProjectsConfiguration":[],"DiscoveryPatterns":[],"Assets":[],"Endpoints":[]}
