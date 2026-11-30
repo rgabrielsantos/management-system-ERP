@@ -1,0 +1,22 @@
+# Build do .NET (gerados ao compilar)
+bin/
+obj/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Node
+node_modules/
+
+# Variáveis de ambiente (mantém apenas os exemplos)
+.env
+.env.*
+!.env.example
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
