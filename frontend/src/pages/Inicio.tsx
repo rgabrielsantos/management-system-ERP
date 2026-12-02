@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { VENDAS_ATUALIZADAS } from '../api/recursos';
 import { lerSessao } from '../api/sessao';
 import loja from '../assets/loja.svg';
 import { GraficoLinha, type Ponto } from '../components/GraficoLinha';
@@ -24,9 +25,8 @@ function agrupar(vendas: Venda[], inicio: string, fim: string): Ponto[] {
   }
   somas.set(chave(limite), 0);
   vendas.forEach((v) => {
-    const data = new Date(v.dataVenda);
-    const dia = chaveDia(data);
-    const k = chave(data);
+    const dia = v.dataVenda.slice(0, 10);
+    const k = dia.slice(0, porMes ? 7 : 10);
     if (dia >= inicio && dia <= fim) somas.set(k, (somas.get(k) ?? 0) + v.valorFinal);
   });
   return [...somas].map(([k, valor]) => ({
@@ -36,7 +36,7 @@ function agrupar(vendas: Venda[], inicio: string, fim: string): Ponto[] {
 }
 
 export default function Inicio() {
-  const vendas = useRecurso<Venda>('vendas');
+  const { itens: vendasItens, erro: erroVendas, recarregar: recarregarVendas } = useRecurso<Venda>('vendas');
   const clientes = useRecurso<Cliente>('clientes');
   const produtos = useRecurso<Produto>('produtos');
   const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]>('7 dias');
@@ -44,20 +44,35 @@ export default function Inicio() {
   const [de, setDe] = useState(diasAtras(14));
   const [ate, setAte] = useState(hoje);
 
+  useEffect(() => {
+    const atualizar = () => { void recarregarVendas(); };
+    const atualizarOutraAba = (evento: StorageEvent) => {
+      if (evento.key === VENDAS_ATUALIZADAS) atualizar();
+    };
+    window.addEventListener(VENDAS_ATUALIZADAS, atualizar);
+    window.addEventListener('storage', atualizarOutraAba);
+    window.addEventListener('focus', atualizar);
+    return () => {
+      window.removeEventListener(VENDAS_ATUALIZADAS, atualizar);
+      window.removeEventListener('storage', atualizarOutraAba);
+      window.removeEventListener('focus', atualizar);
+    };
+  }, [recarregarVendas]);
+
   const inicio = periodo === '7 dias' ? diasAtras(6) : periodo === '30 dias' ? diasAtras(29)
     : periodo === '12 meses' ? diasAtras(364) : de;
   const fim = periodo === 'Personalizado' ? ate : hoje;
-  const pontos = inicio && fim && inicio <= fim ? agrupar(vendas.itens, inicio, fim) : [];
+  const pontos = inicio && fim && inicio <= fim ? agrupar(vendasItens, inicio, fim) : [];
   const total = pontos.reduce((s, p) => s + p.valor, 0);
 
-  const deHoje = vendas.itens.filter((v) => chaveDia(new Date(v.dataVenda)) === hoje);
-  const ultimas = [...vendas.itens].sort((a, b) => b.dataVenda.localeCompare(a.dataVenda)).slice(0, 5);
+  const deHoje = vendasItens.filter((v) => chaveDia(new Date(v.dataVenda)) === hoje);
+  const ultimas = [...vendasItens].sort((a, b) => b.dataVenda.localeCompare(a.dataVenda)).slice(0, 5);
   const nomeCliente = (id: number) => clientes.itens.find((c) => c.id === id)?.nome ?? '—';
   const nomeProduto = (id: number) => produtos.itens.find((p) => p.id === id)?.nome ?? '—';
 
   const hora = new Date().getHours();
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-  const erro = vendas.erro || clientes.erro || produtos.erro;
+  const erro = erroVendas || clientes.erro || produtos.erro;
 
   return (
     <>
@@ -98,7 +113,7 @@ export default function Inicio() {
             <label>Até <input type="date" value={ate} min={de} max={hoje} onChange={(e) => setAte(e.target.value)} /></label>
           </div>
         )}
-        <GraficoLinha pontos={pontos.length ? pontos : [{ rotulo: '—', valor: 0 }]} />
+        <GraficoLinha key={`${periodo}-${inicio}-${fim}`} pontos={pontos.length ? pontos : [{ rotulo: '—', valor: 0 }]} />
       </section>
 
       <section className="cartao bloco tabela">

@@ -116,7 +116,14 @@ th.direita + th:not(.direita), td.direita + td:not(.direita) { padding-left: 24p
 .com-foto .redonda { border-radius: 50%; }
 
 /* gráfico */
-.grafico { position: relative; }
+.grafico { position: relative; animation: entrada-grafico 280ms ease-out both; }
+@keyframes entrada-grafico {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grafico { animation: none; }
+}
 .grafico svg { display: block; overflow: visible; touch-action: pan-y; }
 .grafico text { fill: var(--apagado); font-size: 11px; }
 .grafico .grade { stroke: var(--borda); }

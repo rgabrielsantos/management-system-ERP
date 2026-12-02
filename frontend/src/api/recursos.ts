@@ -1,6 +1,7 @@
 import { api } from './client';
 
 export type Recurso = 'clientes' | 'produtos' | 'fornecedores' | 'funcionarios' | 'departamentos' | 'vendas';
+export const VENDAS_ATUALIZADAS = 'vendas-atualizadas';
 
 export async function listar<T>(recurso: Recurso): Promise<T[]> {
   const { data } = await api.get<T[]>(`/${recurso}`);
@@ -11,6 +12,15 @@ export async function listar<T>(recurso: Recurso): Promise<T[]> {
 export async function salvar(recurso: Recurso, dados: object | FormData, id?: number) {
   if (id) await api.put(`/${recurso}/${id}`, dados);
   else await api.post(`/${recurso}`, dados);
+
+  if (recurso === 'vendas') {
+    window.dispatchEvent(new Event(VENDAS_ATUALIZADAS));
+    try {
+      localStorage.setItem(VENDAS_ATUALIZADAS, String(Date.now()));
+    } catch {
+      // O evento local continua funcionando quando o armazenamento estiver indisponível.
+    }
+  }
 }
 
 /** Monta o multipart/form-data usado por produtos e funcionários (foto opcional). */
