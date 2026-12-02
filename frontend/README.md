@@ -8,8 +8,7 @@ React, TypeScript, Vite, axios e react-router. Telas conforme o Figma da equipe,
     cp .env.example .env      # no Windows: copy .env.example .env
     npm run dev
 
-Com `VITE_USE_MOCK=true` o sistema roda sem backend, com dados de demonstração (qualquer e-mail e senha entram, e
-nada é gravado). Para usar a API, mude para `false` e reinicie o `npm run dev`.
+O frontend sempre usa a API configurada em `VITE_API_URL`. Inicie o backend antes de usar as telas; sem a API ou o MySQL, os dados não serão carregados.
 
 ## O que a API precisa ter
 

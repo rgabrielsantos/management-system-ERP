@@ -2,7 +2,7 @@ import axios from 'axios';
 import { lerSessao, limparSessao } from './sessao';
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5077/api',
   timeout: 15000,
 });
 

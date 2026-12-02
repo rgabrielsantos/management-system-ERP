@@ -12,6 +12,10 @@ obj/
 # Node
 node_modules/
 
+# Dados locais e arquivos de banco
+data/
+backend/MinhaApi/wwwroot/uploads/
+
 # Variáveis de ambiente (mantém apenas os exemplos)
 .env
 .env.*
