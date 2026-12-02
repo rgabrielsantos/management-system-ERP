@@ -31,12 +31,14 @@ public class FuncionarioService
 
     public Funcionario? Update(int id, Funcionario f)
     {
+        if (_repo.GetById(id) == null) return null;
         f.Id_funcionario = id;
         _repo.Update(f);
         return f;
     }
     public bool Delete(int id)
     {
+        if (_repo.GetById(id) == null) return false;
         _repo.Delete(id);
         return true;
     }

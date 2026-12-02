@@ -30,12 +30,12 @@ public class FornecedorRepository
             lista.Add(new Fornecedores
             {
                 Id_fornecedor = reader.GetInt32("id_fornecedor"),
-                Id_produto = reader.GetInt32("id_produto"),
+                Id_produto = reader.IsDBNull(reader.GetOrdinal("id_produto")) ? null : reader.GetInt32("id_produto"),
                 Nome = reader.GetString("nome"),
-                Data_cadastro = reader.GetDateOnly("data_cadastro"),
+                Data_cadastro = DateOnly.FromDateTime(reader.GetDateTime("data_cadastro")),
                 Cnpj = reader.GetString("cnpj"),
-                Email = reader.GetString("email"),
-                Telefone = reader.GetString("telefone"),
+                Email = reader.IsDBNull(reader.GetOrdinal("email")) ? null : reader.GetString("email"),
+                Telefone = reader.IsDBNull(reader.GetOrdinal("telefone")) ? null : reader.GetString("telefone"),
                 Ativo = reader.GetBoolean("ativo")
             });
         }
@@ -63,12 +63,12 @@ public class FornecedorRepository
             return new Fornecedores
             {
                 Id_fornecedor = reader.GetInt32("id_fornecedor"),
-                Id_produto = reader.GetInt32("id_produto"),
+                Id_produto = reader.IsDBNull(reader.GetOrdinal("id_produto")) ? null : reader.GetInt32("id_produto"),
                 Nome = reader.GetString("nome"),
-                Data_cadastro = reader.GetDateOnly("data_cadastro"),
+                Data_cadastro = DateOnly.FromDateTime(reader.GetDateTime("data_cadastro")),
                 Cnpj = reader.GetString("cnpj"),
-                Email = reader.GetString("email"),
-                Telefone = reader.GetString("telefone"),
+                Email = reader.IsDBNull(reader.GetOrdinal("email")) ? null : reader.GetString("email"),
+                Telefone = reader.IsDBNull(reader.GetOrdinal("telefone")) ? null : reader.GetString("telefone"),
                 Ativo = reader.GetBoolean("ativo")
             };
         }
@@ -82,17 +82,17 @@ public class FornecedorRepository
 
         conn.Open();
 
-        string sql = @"INSERT INTO
-                        fornecedores(id_produto, nome, cnpj, data_cadastro, email, telefone,ativo)
+        string sql = @"INSERT INTO fornecedores
+                (id_produto, nome, cnpj, email, telefone, ativo)
                         VALUES
-                        (@Id_produto, @Cnpj, @Data_cadastro, @Email, @Telefone, @Ativo);";
+                (@Id_produto, @Nome, @Cnpj, @Email, @Telefone, @Ativo);
+                SELECT LAST_INSERT_ID();";
         using var cmd = new MySqlCommand(sql, conn);
 
-        cmd.Parameters.AddWithValue("@Id_produto", f.Id_produto);
+        cmd.Parameters.AddWithValue("@Id_produto", (object?)f.Id_produto ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Nome", f.Nome);
         cmd.Parameters.AddWithValue("@Cnpj", f.Cnpj);
         cmd.Parameters.AddWithValue("@Email", f.Email);
-        cmd.Parameters.AddWithValue("@Data_cadastro", f.Data_cadastro);
         cmd.Parameters.AddWithValue("@Telefone", f.Telefone);
         cmd.Parameters.AddWithValue("@Ativo", f.Ativo);
 
@@ -105,10 +105,9 @@ public class FornecedorRepository
         conn.Open();
 
         string sql = @"UPDATE fornecedores
-                   SET id_produto = @Id_produto, nome = @Nome, email = @Email, telefone = @Telefone, cnpj = @Cnpj,  ativo = @Ativo
+               SET nome = @Nome, email = @Email, telefone = @Telefone, cnpj = @Cnpj, ativo = @Ativo
                    WHERE id_fornecedor = @Id_fornecedor";
         using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@Id_produto", f.Id_produto);
         cmd.Parameters.AddWithValue("@Nome", f.Nome);
         cmd.Parameters.AddWithValue("@Cnpj", f.Cnpj);
         cmd.Parameters.AddWithValue("@Email", f.Email);

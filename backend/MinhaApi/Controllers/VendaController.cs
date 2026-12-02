@@ -7,6 +7,7 @@ using MinhaApi.Services;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
+[Route("api/vendas")]
 public class VendaController : ControllerBase
 {
     private readonly IVendaService _service;
@@ -102,6 +103,21 @@ public class VendaController : ControllerBase
         catch (ArgumentException ex)
         {
             // Cliente/produto inexistente, estoque, quantidade inválida -> 400 (antes dava 500)
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id}")]
+    public IActionResult Update(int id, [FromBody] VendaRequest venda)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        try
+        {
+            var atualizada = _service.Update(id, venda);
+            return atualizada == null ? NotFound() : Ok(atualizada);
+        }
+        catch (ArgumentException ex)
+        {
             return BadRequest(new { message = ex.Message });
         }
     }

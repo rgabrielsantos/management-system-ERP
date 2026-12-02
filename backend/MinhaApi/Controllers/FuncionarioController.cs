@@ -2,25 +2,30 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MinhaApi.Models;
 using MinhaApi.Services;
+using MinhaApi.DTO;
 
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
+[Route("api/funcionarios")]
 
 public class FuncionarioController
  : ControllerBase
 {
     private readonly IFuncionarioService _service;
+    private readonly LocalImageStorage _imagens;
 
-    public FuncionarioController(
-        IFuncionarioService service
-    ) => _service = service;
+    public FuncionarioController(IFuncionarioService service, LocalImageStorage imagens)
+    {
+        _service = service;
+        _imagens = imagens;
+    }
 
     [HttpGet]
 
     public IActionResult GetAll()
     {
-        var funcionarios = _service.GetAll();
+        var funcionarios = _service.GetAll().Select(ComFotoPublica);
         return Ok(funcionarios);
     }
 
@@ -29,31 +34,60 @@ public class FuncionarioController
     {
         var funcionario = _service.GetById(id);
         if (funcionario == null) return NotFound();
-        return Ok(funcionario);
+        return Ok(ComFotoPublica(funcionario));
     }
 
     [HttpPost]
-    public IActionResult Create([FromBody] Funcionario f)
+    public async Task<IActionResult> Create([FromForm] FuncionarioForm form, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var criado = _service.Create(f);
-
-        return CreatedAtAction(nameof(GetById),
-        new
+        try
         {
-            id = criado
-        }, criado);
+            var funcionario = new Funcionario
+            {
+                Nome = form.Nome.Trim(),
+                Data_inicio = form.DataInicio,
+                Ativo = form.Ativo,
+                FotoUrl = await _imagens.SalvarAsync(form.Foto, cancellationToken)
+            };
+            var criado = _service.Create(funcionario);
+
+            return CreatedAtAction(nameof(GetById), new { id = criado.Id_funcionario }, ComFotoPublica(criado));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPut("{id}")]
-    public IActionResult Update(int id, [FromBody] Funcionario f)
+    public async Task<IActionResult> Update(int id, [FromForm] FuncionarioForm form, CancellationToken cancellationToken)
     {
-        var atualizado = _service.Update(id, f);
+        var existente = _service.GetById(id);
+        if (existente == null) return NotFound();
 
-        if (atualizado == null) return NotFound();
+        try
+        {
+            existente.Nome = form.Nome.Trim();
+            existente.Data_inicio = form.DataInicio;
+            existente.Ativo = form.Ativo;
+            existente.FotoUrl = await _imagens.SalvarAsync(form.Foto, cancellationToken) ?? existente.FotoUrl;
+            var atualizado = _service.Update(id, existente);
 
-        return Ok(atualizado);
+            return Ok(atualizado == null ? null : ComFotoPublica(atualizado));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    private Funcionario ComFotoPublica(Funcionario funcionario)
+    {
+        if (!string.IsNullOrWhiteSpace(funcionario.FotoUrl))
+            funcionario.FotoUrl = $"{Request.Scheme}://{Request.Host}{funcionario.FotoUrl}";
+        return funcionario;
     }
 
     [HttpDelete("{id}")]

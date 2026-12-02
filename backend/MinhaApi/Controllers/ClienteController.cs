@@ -7,6 +7,7 @@ using MinhaApi.Services;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
+[Route("api/clientes")]
 public class ClienteController :
 ControllerBase
 {

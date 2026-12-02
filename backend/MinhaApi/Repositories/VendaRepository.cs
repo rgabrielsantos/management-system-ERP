@@ -36,6 +36,105 @@ public class VendaRepository : IVendaRepository
         vendas.Id_venda = Convert.ToInt32(idGerado);
     }
 
+    public bool AddComBaixaEstoque(Vendas venda)
+    {
+        using var conn = new MySqlConnection(_connectionString);
+        conn.Open();
+        using var transacao = conn.BeginTransaction();
+
+        using (var estoque = new MySqlCommand(
+            "UPDATE produtos SET estoque = estoque - @Quantidade WHERE id = @IdProduto AND estoque >= @Quantidade",
+            conn, transacao))
+        {
+            estoque.Parameters.AddWithValue("@Quantidade", venda.Quantidade);
+            estoque.Parameters.AddWithValue("@IdProduto", venda.Id_produto);
+            if (estoque.ExecuteNonQuery() != 1)
+            {
+                transacao.Rollback();
+                return false;
+            }
+        }
+
+        using (var comando = new MySqlCommand(@"
+            INSERT INTO vendas(id_cliente, id_produto, valor_final, data_venda, quantidade)
+            VALUES (@IdCliente, @IdProduto, @ValorFinal, @DataVenda, @Quantidade);
+            SELECT LAST_INSERT_ID();", conn, transacao))
+        {
+            comando.Parameters.AddWithValue("@IdCliente", venda.Id_cliente);
+            comando.Parameters.AddWithValue("@IdProduto", venda.Id_produto);
+            comando.Parameters.AddWithValue("@ValorFinal", venda.Valor_final);
+            comando.Parameters.AddWithValue("@DataVenda", venda.Data_venda);
+            comando.Parameters.AddWithValue("@Quantidade", venda.Quantidade);
+            venda.Id_venda = Convert.ToInt32(comando.ExecuteScalar());
+        }
+
+        transacao.Commit();
+        return true;
+    }
+
+    public bool UpdateComAjusteEstoque(Vendas venda)
+    {
+        using var conn = new MySqlConnection(_connectionString);
+        conn.Open();
+        using var transacao = conn.BeginTransaction();
+
+        int produtoAnterior;
+        int quantidadeAnterior;
+        using (var buscar = new MySqlCommand(
+            "SELECT id_produto, quantidade FROM vendas WHERE id_venda = @Id FOR UPDATE",
+            conn, transacao))
+        {
+            buscar.Parameters.AddWithValue("@Id", venda.Id_venda);
+            using var reader = buscar.ExecuteReader();
+            if (!reader.Read())
+            {
+                transacao.Rollback();
+                return false;
+            }
+            produtoAnterior = reader.GetInt32("id_produto");
+            quantidadeAnterior = reader.GetInt32("quantidade");
+        }
+
+        using (var repor = new MySqlCommand(
+            "UPDATE produtos SET estoque = estoque + @Quantidade WHERE id = @IdProduto",
+            conn, transacao))
+        {
+            repor.Parameters.AddWithValue("@Quantidade", quantidadeAnterior);
+            repor.Parameters.AddWithValue("@IdProduto", produtoAnterior);
+            repor.ExecuteNonQuery();
+        }
+
+        using (var baixar = new MySqlCommand(
+            "UPDATE produtos SET estoque = estoque - @Quantidade WHERE id = @IdProduto AND estoque >= @Quantidade",
+            conn, transacao))
+        {
+            baixar.Parameters.AddWithValue("@Quantidade", venda.Quantidade);
+            baixar.Parameters.AddWithValue("@IdProduto", venda.Id_produto);
+            if (baixar.ExecuteNonQuery() != 1)
+            {
+                transacao.Rollback();
+                return false;
+            }
+        }
+
+        using (var atualizar = new MySqlCommand(@"
+            UPDATE vendas
+            SET id_cliente = @IdCliente, id_produto = @IdProduto,
+                quantidade = @Quantidade, valor_final = @ValorFinal
+            WHERE id_venda = @Id", conn, transacao))
+        {
+            atualizar.Parameters.AddWithValue("@IdCliente", venda.Id_cliente);
+            atualizar.Parameters.AddWithValue("@IdProduto", venda.Id_produto);
+            atualizar.Parameters.AddWithValue("@Quantidade", venda.Quantidade);
+            atualizar.Parameters.AddWithValue("@ValorFinal", venda.Valor_final);
+            atualizar.Parameters.AddWithValue("@Id", venda.Id_venda);
+            atualizar.ExecuteNonQuery();
+        }
+
+        transacao.Commit();
+        return true;
+    }
+
 
     public IEnumerable<Vendas> GetAll()
     {

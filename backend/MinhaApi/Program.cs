@@ -8,6 +8,17 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' is missing. Configure it with .NET User Secrets for local development.");
+
+if (args.Contains("--bootstrap-admin", StringComparer.OrdinalIgnoreCase))
+{
+    await BootstrapUsuario.ExecutarAsync(connectionString);
+    return;
+}
+
 QuestPDF.Settings.License = LicenseType.Community;
 
 var jwtKey = builder.Configuration["Jwt:Key"]!;
@@ -90,6 +101,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IDashboardService,
     DashboardService>();
+builder.Services.AddSingleton<LocalImageStorage>();
 
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -106,8 +118,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-Console.WriteLine(BCrypt.Net.BCrypt.HashPassword("123456"));
 app.UseCors("FrontendPolicy");
+app.UseStaticFiles();
 app.UseAuthentication();  // 1º quem é você?
 app.UseAuthorization();   // 2º você pode entrar?
 app.MapControllers();

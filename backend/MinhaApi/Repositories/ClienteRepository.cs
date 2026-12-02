@@ -32,7 +32,7 @@ using MinhaApi.Repositories;
                 {
                     Id = reader.GetInt32("Id"),
                     Nome = reader.GetString("Nome"),
-                    Email = reader.GetString("Email"),
+                    Email = reader.IsDBNull(reader.GetOrdinal("Email")) ? null : reader.GetString("Email"),
                     Cpf = reader.GetString("Cpf"),
                     Ativo = reader.GetBoolean("Ativo")
                 });
@@ -62,7 +62,7 @@ using MinhaApi.Repositories;
                 {
                     Id = reader.GetInt32("Id"),
                     Nome = reader.GetString("Nome"),
-                    Email = reader.GetString("Email"),
+                    Email = reader.IsDBNull(reader.GetOrdinal("Email")) ? null : reader.GetString("Email"),
                     Cpf = reader.GetString("Cpf"),
                     Ativo = reader.GetBoolean("Ativo")
                 };
@@ -80,7 +80,8 @@ using MinhaApi.Repositories;
             string sql = @"INSERT INTO
                         cliente(Nome,Email,Cpf,Ativo)
                         VALUES
-                        (@Nome,@Email,@Cpf,@Ativo);";
+                        (@Nome,@Email,@Cpf,@Ativo);
+                        SELECT LAST_INSERT_ID();";
             using var cmd = new MySqlCommand(sql,conn);
 
             cmd.Parameters.AddWithValue("@Nome", c.Nome);

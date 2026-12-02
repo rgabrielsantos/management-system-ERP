@@ -7,6 +7,7 @@ using MinhaApi.Services;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
+[Route("api/fornecedores")]
 public class FornecedorController :
 ControllerBase
 {

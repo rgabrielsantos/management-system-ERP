@@ -18,7 +18,7 @@ public class FuncionarioRepository
         conn.Open();
 
         string sql = @"
-            SELECT id_funcionario, nome, data_inicio, ativo
+            SELECT id_funcionario, nome, data_inicio, ativo, foto_url
             FROM funcionario;
             ";
 
@@ -32,7 +32,8 @@ public class FuncionarioRepository
                 Id_funcionario = reader.GetInt32("id_funcionario"),
                 Nome = reader.GetString("nome"),
                 Data_inicio = reader.GetDateOnly("data_inicio"),
-                Ativo = reader.GetBoolean("ativo")
+                Ativo = reader.GetBoolean("ativo"),
+                FotoUrl = reader.IsDBNull(reader.GetOrdinal("foto_url")) ? null : reader.GetString("foto_url")
 
             });
         }
@@ -44,7 +45,7 @@ public class FuncionarioRepository
         conn.Open();
 
         string sql = @"
-            SELECT id_funcionario, nome, data_inicio, ativo
+            SELECT id_funcionario, nome, data_inicio, ativo, foto_url
             FROM funcionario
             WHERE id_funcionario = @Id;
             ";
@@ -60,7 +61,8 @@ public class FuncionarioRepository
                 Id_funcionario = reader.GetInt32("id_funcionario"),
                 Nome = reader.GetString("nome"),
                 Data_inicio = reader.GetDateOnly("data_inicio"),
-                Ativo = reader.GetBoolean("ativo")
+                Ativo = reader.GetBoolean("ativo"),
+                FotoUrl = reader.IsDBNull(reader.GetOrdinal("foto_url")) ? null : reader.GetString("foto_url")
             };
         }
         return null;
@@ -73,14 +75,16 @@ public class FuncionarioRepository
         conn.Open();
 
         string sql = @"INSERT INTO
-                        funcionario(nome,data_inicio,ativo)
+                        funcionario(nome,data_inicio,ativo,foto_url)
                         VALUES
-                        (@Nome,@Data_inicio,@Ativo);";
+                        (@Nome,@Data_inicio,@Ativo,@FotoUrl);
+                        SELECT LAST_INSERT_ID();";
         using var cmd = new MySqlCommand(sql, conn);
 
         cmd.Parameters.AddWithValue("@Nome", f.Nome);
         cmd.Parameters.AddWithValue("@Data_inicio", f.Data_inicio);
         cmd.Parameters.AddWithValue("@Ativo", f.Ativo);
+        cmd.Parameters.AddWithValue("@FotoUrl", (object?)f.FotoUrl ?? DBNull.Value);
 
         var idGerado = cmd.ExecuteScalar();
         f.Id_funcionario = Convert.ToInt32(idGerado);
@@ -91,7 +95,7 @@ public class FuncionarioRepository
         conn.Open();
 
         string sql = @"UPDATE funcionario
-                   SET nome = @Nome,data_inicio = @Data_inicio, ativo = @Ativo
+                   SET nome = @Nome,data_inicio = @Data_inicio, ativo = @Ativo, foto_url = @FotoUrl
                    WHERE id_funcionario = @Id";
 
         using var cmd = new MySqlCommand(sql, conn);
@@ -99,6 +103,7 @@ public class FuncionarioRepository
         cmd.Parameters.AddWithValue("@Nome", f.Nome);
         cmd.Parameters.AddWithValue("@Data_inicio", f.Data_inicio);
         cmd.Parameters.AddWithValue("@Ativo", f.Ativo);
+        cmd.Parameters.AddWithValue("@FotoUrl", (object?)f.FotoUrl ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
     public void Delete(int id)

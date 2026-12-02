@@ -6,6 +6,7 @@ using MinhaApi.Services;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
+[Route("api/departamentos")]
 
 public class DepartamentoController
  : ControllerBase
@@ -42,7 +43,7 @@ public class DepartamentoController
         return CreatedAtAction(nameof(GetById),
         new
         {
-            id = criado
+            id = criado.Id_departamento
         }, criado);
     }
 

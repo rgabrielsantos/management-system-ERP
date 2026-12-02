@@ -18,7 +18,7 @@ public class DepartamentoRepository
         conn.Open();
 
         string sql = @"
-            SELECT id_departamento, nome, descricao, status
+            SELECT id_departamento, id_funcionario, nome, descricao, status
             FROM departamento
             ";
 
@@ -30,8 +30,9 @@ public class DepartamentoRepository
             lista.Add(new Departamento
             {
                 Id_departamento = reader.GetInt32("id_departamento"),
+                Id_funcionario = reader.GetInt32("id_funcionario"),
                 Nome = reader.GetString("nome"),
-                Descricao = reader.GetString("descricao"),
+                Descricao = reader.IsDBNull(reader.GetOrdinal("descricao")) ? null : reader.GetString("descricao"),
                 Status = reader.GetBoolean("status")
 
             });
@@ -44,7 +45,7 @@ public class DepartamentoRepository
         conn.Open();
 
         string sql = @"
-            SELECT id_departamento, nome, descricao, status
+            SELECT id_departamento, id_funcionario, nome, descricao, status
             FROM departamento
             WHERE id_departamento = @Id;
             ";
@@ -58,8 +59,9 @@ public class DepartamentoRepository
             return new Departamento
             {
                 Id_departamento = reader.GetInt32("id_departamento"),
+                Id_funcionario = reader.GetInt32("id_funcionario"),
                 Nome = reader.GetString("nome"),
-                Descricao = reader.GetString("descricao"),
+                Descricao = reader.IsDBNull(reader.GetOrdinal("descricao")) ? null : reader.GetString("descricao"),
                 Status = reader.GetBoolean("status")
             };
         }
@@ -73,13 +75,16 @@ public class DepartamentoRepository
         conn.Open();
 
         string sql = @"INSERT INTO
-                        departamento(nome,descricao)
+                departamento(id_funcionario, nome, descricao, status)
                         VALUES
-                        (@Nome,@Descricao);";
+                (@Id_funcionario, @Nome, @Descricao, @Status);
+                SELECT LAST_INSERT_ID();";
         using var cmd = new MySqlCommand(sql, conn);
 
+        cmd.Parameters.AddWithValue("@Id_funcionario", d.Id_funcionario);
         cmd.Parameters.AddWithValue("@Nome", d.Nome);
-        cmd.Parameters.AddWithValue("@Descricao", d.Descricao);
+        cmd.Parameters.AddWithValue("@Descricao", (object?)d.Descricao ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Status", d.Status);
 
         var idGerado = cmd.ExecuteScalar();
         d.Id_departamento = Convert.ToInt32(idGerado);
@@ -90,13 +95,14 @@ public class DepartamentoRepository
         conn.Open();
 
         string sql = @"UPDATE departamento
-                   SET nome = @Nome,descricao = @Descricao, status = @Status
+                   SET id_funcionario = @Id_funcionario, nome = @Nome, descricao = @Descricao, status = @Status
                    WHERE id_departamento = @Id";
-                   
+
         using var cmd = new MySqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@Id", d.Id_departamento);
+        cmd.Parameters.AddWithValue("@Id_funcionario", d.Id_funcionario);
         cmd.Parameters.AddWithValue("@Nome", d.Nome);
-        cmd.Parameters.AddWithValue("@Descricao", d.Descricao);
+        cmd.Parameters.AddWithValue("@Descricao", (object?)d.Descricao ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Status", d.Status);
         cmd.ExecuteNonQuery();
     }

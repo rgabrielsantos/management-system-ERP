@@ -42,14 +42,14 @@ public class VendaService : IVendaService
             throw new ArgumentException("Cliente não existe");
         }
 
-        Produto produto = _produtoRepo.GetById(venda.Id_produto);
+        Produto? produto = _produtoRepo.GetById(venda.Id_produto);
 
         if (produto == null)
         {
             throw new ArgumentException("Produto não existe");
         }
 
-        if (produto.Estoque <= venda.Quantidade)
+        if (produto.Estoque < venda.Quantidade)
         {
             throw new ArgumentException("Estoque vazio");
         }
@@ -61,10 +61,11 @@ public class VendaService : IVendaService
         vendaModel.Quantidade = venda.Quantidade;
         vendaModel.Data_venda = DateTime.Now;
 
-        _repo.Add(vendaModel);
-        _produtoRepo.UpdateEstoque(venda.Quantidade, venda.Id_produto);
+        if (!_repo.AddComBaixaEstoque(vendaModel))
+            throw new ArgumentException("Estoque insuficiente. Atualize os dados e tente novamente.");
 
-        Vendas retorno = _repo.GetById(vendaModel.Id_venda);
+        var retorno = _repo.GetById(vendaModel.Id_venda)
+            ?? throw new InvalidOperationException("A venda foi registrada, mas não foi possível carregá-la.");
 
         // Venda já está gravada: o e-mail nunca pode derrubar a resposta
         EnviarComprovanteEmail(cliente, retorno);
@@ -76,6 +77,37 @@ public class VendaService : IVendaService
             Id_venda = retorno.Id_venda,
             nomeProduto = retorno.nomeProduto,
             Valor_final = retorno.Valor_final,
+        };
+    }
+
+    public VendaResponse? Update(int id, VendaRequest venda)
+    {
+        var existente = _repo.GetById(id);
+        if (existente == null) return null;
+        if (venda.Quantidade <= 0)
+            throw new ArgumentException("Quantidade deve ser maior que zero.");
+        if (_clienteRepo.GetById(venda.Id_cliente) == null)
+            throw new ArgumentException("Cliente não existe.");
+        var produto = _produtoRepo.GetById(venda.Id_produto)
+            ?? throw new ArgumentException("Produto não existe.");
+
+        existente.Id_cliente = venda.Id_cliente;
+        existente.Id_produto = venda.Id_produto;
+        existente.Quantidade = venda.Quantidade;
+        existente.Valor_final = produto.Preco * venda.Quantidade;
+
+        if (!_repo.UpdateComAjusteEstoque(existente))
+            throw new ArgumentException("Estoque insuficiente. Atualize os dados e tente novamente.");
+
+        var atualizada = _repo.GetById(id)
+            ?? throw new InvalidOperationException("A venda foi atualizada, mas não foi possível carregá-la.");
+        return new VendaResponse
+        {
+            Id_venda = atualizada.Id_venda,
+            Data_venda = atualizada.Data_venda,
+            Valor_final = atualizada.Valor_final,
+            nomeCliente = atualizada.nomeCliente,
+            nomeProduto = atualizada.nomeProduto
         };
     }
 
