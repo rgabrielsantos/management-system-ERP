@@ -34,6 +34,7 @@ input.total { font-weight: 600; font-size: 1.1rem; }
 .campo small.texto-erro { color: #b91c1c; }
 .secao-form { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--borda); font-weight: 700; }
 .secao-form small { font-weight: 400; color: var(--apagado); }
+.aviso { margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 0.9rem; }
 .alerta { margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-size: 0.9rem; }
 
 /* login */
@@ -94,6 +95,10 @@ input.total { font-weight: 600; font-size: 1.1rem; }
 .segmentos { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f1f5f9; }
 .segmentos button { flex: 1; padding: 8px 18px; border: 0; border-radius: 8px; background: none; color: var(--apagado); font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
 .segmentos button[aria-pressed='true'] { background: var(--azul); color: #fff; }
+.exportar { display: flex; gap: 8px; }
+.botao.pequeno { padding: 8px 14px; font-size: 0.85rem; }
+.botao:disabled { opacity: 0.6; cursor: wait; }
+.acoes .link + .link { margin-left: 14px; }
 .intervalo { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-bottom: 12px; font-size: 0.87rem; }
 .intervalo label { display: flex; align-items: center; gap: 8px; }
 
