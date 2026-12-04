@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { comFoto, salvar } from '../api/recursos';
+import { CamposEndereco } from '../components/CamposEndereco';
 import { Campo, FotoUpload, Formulario, Interruptor } from '../components/Formulario';
 import { PaginaLista, filtrosStatus, indicadoresStatus } from '../components/PaginaLista';
 import { Status } from '../components/ui';
 import { useRecurso } from '../hooks/useRecurso';
 import type { Departamento, Funcionario } from '../types';
-import { dataCurta } from '../utils/format';
+import { enderecoForm, enderecoParaSalvar } from '../utils/endereco';
+import { cidadeUf, dataCurta } from '../utils/format';
 
 const iniciais = (nome: string) => nome.split(' ').slice(0, 2).map((p) => p[0]).join('');
 
@@ -17,12 +19,12 @@ export default function Funcionarios() {
       titulo="Funcionários"
       subtitulo="Equipe e responsáveis por departamento"
       novoRotulo="Novo funcionário"
-      buscaDica="Buscar por nome"
+      buscaDica="Buscar por nome ou cidade"
       indicadores={indicadoresStatus('Total de funcionários', itens)}
       itens={itens}
       carregando={carregando}
       erro={erro || departamentos.erro}
-      textoBusca={(f) => f.nome}
+      textoBusca={(f) => `${f.nome} ${cidadeUf(f.endereco)}`}
       filtros={filtrosStatus<Funcionario>()}
       colunas={[
         {
@@ -35,6 +37,7 @@ export default function Funcionarios() {
           ),
         },
         { titulo: 'Data de início', render: (f) => dataCurta(f.dataInicio) },
+        { titulo: 'Cidade', render: (f) => cidadeUf(f.endereco) },
         {
           titulo: 'Responsável por',
           render: (f) => departamentos.itens.filter((d) => d.funcionarioId === f.id).map((d) => d.nome).join(', ') || '—',
@@ -51,13 +54,15 @@ function FormFuncionario({ item, onFechar, onSalvo }: { item: Funcionario | null
   const [dataInicio, setDataInicio] = useState(item?.dataInicio.slice(0, 10) ?? '');
   const [ativo, setAtivo] = useState(item?.ativo ?? true);
   const [foto, setFoto] = useState<File | null>(null);
+  const [endereco, setEndereco] = useState(() => enderecoForm(item?.endereco));
 
   return (
     <Formulario
       titulo={item ? 'Editar funcionário' : 'Novo funcionário'}
       onFechar={onFechar}
       onSalvar={async () => {
-        await salvar('funcionarios', comFoto({ nome: nome.trim(), dataInicio, ativo }, foto), item?.id);
+        const dadosEndereco = enderecoParaSalvar(endereco);
+        await salvar('funcionarios', comFoto({ nome: nome.trim(), dataInicio, ativo, endereco: dadosEndereco }, foto), item?.id);
         await onSalvo();
       }}
     >
@@ -68,6 +73,7 @@ function FormFuncionario({ item, onFechar, onSalvo }: { item: Funcionario | null
       <Campo rotulo="Data de início *">
         <input type="date" required value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
       </Campo>
+      <CamposEndereco valor={endereco} onChange={setEndereco} />
       <Interruptor marcado={ativo} onChange={setAtivo} />
     </Formulario>
   );

@@ -22,4 +22,10 @@ public class Fornecedores
     public bool Ativo { get; set; } = true;
 
     public string Nome { get; set; } = string.Empty;
+
+    /// <summary>Chave do endereço no banco; na API o endereço vai completo em <see cref="Endereco"/>.</summary>
+    [JsonIgnore]
+    public int? Id_endereco { get; set; }
+
+    public Endereco? Endereco { get; set; }
 }

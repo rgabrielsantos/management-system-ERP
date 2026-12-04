@@ -30,6 +30,10 @@ input[readonly] { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
 input.total { font-weight: 600; font-size: 1.1rem; }
 .campo { display: flex; flex-direction: column; gap: 6px; font-size: 0.87rem; font-weight: 600; }
 .campo input, .campo select { font-weight: 400; }
+.campo small { font-weight: 400; color: var(--apagado); }
+.campo small.texto-erro { color: #b91c1c; }
+.secao-form { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--borda); font-weight: 700; }
+.secao-form small { font-weight: 400; color: var(--apagado); }
 .alerta { margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-size: 0.9rem; }
 
 /* login */

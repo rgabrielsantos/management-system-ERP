@@ -23,12 +23,21 @@ export async function salvar(recurso: Recurso, dados: object | FormData, id?: nu
   }
 }
 
-/** Monta o multipart/form-data usado por produtos e funcionários (foto opcional). */
+/**
+ * Monta o multipart/form-data usado por produtos e funcionários (foto opcional).
+ * Objetos aninhados viram "objeto.campo" (ex.: endereco.cep), como o ASP.NET espera.
+ */
 export function comFoto(dados: object, foto: File | null): FormData {
   const form = new FormData();
-  Object.entries(dados).forEach(([chave, valor]) => {
-    if (valor !== null && valor !== undefined) form.append(chave, String(valor));
-  });
+  const adicionar = (prefixo: string, valor: unknown) => {
+    if (valor === null || valor === undefined) return;
+    if (typeof valor === 'object') {
+      Object.entries(valor).forEach(([chave, v]) => adicionar(`${prefixo}.${chave}`, v));
+    } else {
+      form.append(prefixo, String(valor));
+    }
+  };
+  Object.entries(dados).forEach(([chave, valor]) => adicionar(chave, valor));
   if (foto) form.append('foto', foto);
   return form;
 }

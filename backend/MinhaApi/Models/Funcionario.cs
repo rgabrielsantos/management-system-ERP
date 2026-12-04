@@ -14,4 +14,10 @@ public class Funcionario
 
     [JsonPropertyName("fotoUrl")]
     public string? FotoUrl { get; set; }
+
+    /// <summary>Chave do endereço no banco; na API o endereço vai completo em <see cref="Endereco"/>.</summary>
+    [JsonIgnore]
+    public int? Id_endereco { get; set; }
+
+    public Endereco? Endereco { get; set; }
 }

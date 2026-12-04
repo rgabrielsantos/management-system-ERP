@@ -1,12 +1,31 @@
 CREATE DATABASE IF NOT EXISTS sistema_gestao DEFAULT CHARACTER SET utf8mb4;
 USE sistema_gestao;
 
+CREATE TABLE enderecos (
+  id_endereco INT AUTO_INCREMENT PRIMARY KEY,
+  cep CHAR(8) NOT NULL,
+  logradouro VARCHAR(150) NOT NULL,
+  numero VARCHAR(10) NOT NULL,
+  complemento VARCHAR(100) NULL,
+  bairro VARCHAR(100) NOT NULL,
+  cidade VARCHAR(100) NOT NULL,
+  uf CHAR(2) NOT NULL,
+  data_cadastro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX ix_enderecos_cep (cep),
+  CONSTRAINT ck_enderecos_cep CHECK (cep REGEXP '^[0-9]{8}$'),
+  CONSTRAINT ck_enderecos_uf CHECK (uf REGEXP '^[A-Z]{2}$')
+);
+
 CREATE TABLE cliente (
   Id INT AUTO_INCREMENT PRIMARY KEY,
   Nome VARCHAR(150) NOT NULL,
   Email VARCHAR(150) NULL,
   Cpf VARCHAR(11) NOT NULL,
-  Ativo BOOLEAN NOT NULL DEFAULT TRUE
+  Ativo BOOLEAN NOT NULL DEFAULT TRUE,
+  id_endereco INT NULL,
+  UNIQUE INDEX ux_cliente_endereco (id_endereco),
+  CONSTRAINT fk_cliente_endereco FOREIGN KEY (id_endereco)
+    REFERENCES enderecos (id_endereco)
 );
 
 CREATE TABLE fornecedores (
@@ -18,7 +37,11 @@ CREATE TABLE fornecedores (
   telefone VARCHAR(20) NULL,
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
   nome VARCHAR(150) NOT NULL,
-  INDEX ix_fornecedores_produto (id_produto)
+  id_endereco INT NULL,
+  INDEX ix_fornecedores_produto (id_produto),
+  UNIQUE INDEX ux_fornecedores_endereco (id_endereco),
+  CONSTRAINT fk_fornecedores_endereco FOREIGN KEY (id_endereco)
+    REFERENCES enderecos (id_endereco)
 );
 
 CREATE TABLE produtos (
@@ -44,7 +67,11 @@ CREATE TABLE funcionario (
   nome VARCHAR(150) NOT NULL,
   data_inicio DATE NOT NULL,
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
-  foto_url VARCHAR(255) NULL
+  foto_url VARCHAR(255) NULL,
+  id_endereco INT NULL,
+  UNIQUE INDEX ux_funcionario_endereco (id_endereco),
+  CONSTRAINT fk_funcionario_endereco FOREIGN KEY (id_endereco)
+    REFERENCES enderecos (id_endereco)
 );
 
 CREATE TABLE departamento (

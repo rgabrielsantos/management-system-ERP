@@ -22,4 +22,9 @@ export const cpfOculto = (cpf: string) => `***.${cpf.slice(3, 6)}.${cpf.slice(6,
 
 export const cnpj = (v: string) => v.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\w{2})$/, '$1.$2.$3/$4-$5');
 
+export const cep = (v: string) => v.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+
+/** "Salvador/BA" ou "—" quando não há endereço. */
+export const cidadeUf = (e: { cidade: string; uf: string } | null) => (e ? `${e.cidade}/${e.uf}` : '—');
+
 export const semAcento = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
