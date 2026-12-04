@@ -47,4 +47,19 @@ O comando só cria uma conta quando a tabela está vazia, pede a senha sem exibi
 
 ## Observação de schema
 
-Para outro banco existente, faça backup e aplique cada migração uma única vez. A migração atual adiciona apenas campos opcionais e preserva dados/vínculos existentes.
+Para outro banco existente, faça backup e aplique cada migração uma única vez. As migrações ficam em `backend/MinhaApi/Database/Migrations/`, em ordem numérica:
+
+- `001_recursos_frontend.sql`: foto e fornecedor dos produtos e foto dos funcionários.
+- `002_enderecos.sql`: tabela `enderecos` e a coluna opcional `id_endereco` em `cliente` e `fornecedores`.
+- `003_endereco_funcionario.sql`: a coluna opcional `id_endereco` em `funcionario`.
+
+Todas só adicionam campos opcionais e preservam dados e vínculos existentes:
+
+```sh
+mysql -u SEU_USUARIO -p sistema_gestao < backend/MinhaApi/Database/Migrations/002_enderecos.sql
+mysql -u SEU_USUARIO -p sistema_gestao < backend/MinhaApi/Database/Migrations/003_endereco_funcionario.sql
+```
+
+## Endereço e busca de CEP
+
+Clientes, fornecedores e funcionários têm um endereço opcional. No formulário, os 8 números do CEP preenchem logradouro, bairro, cidade e UF. A API consulta o ViaCEP e, se ele falhar, a BrasilAPI (`GET /api/enderecos/cep/{cep}`), e guarda os CEPs encontrados em cache por 24 h. Sem internet, o endereço pode ser preenchido à mão.
