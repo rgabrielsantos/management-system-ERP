@@ -14,9 +14,15 @@ interface Props<T> {
   itens: T[];
   carregando: boolean;
   erro: string;
+  /** Mensagem de sucesso/informação mostrada acima da tabela. */
+  aviso?: string;
   textoBusca: (item: T) => string;
   filtros: Record<string, (item: T) => boolean>;
   extraFiltro?: (filtro: string) => ReactNode;
+  /** Botões extras na barra de ferramentas (ex.: exportar), recebem o filtro selecionado. */
+  ferramentas?: (filtro: string) => ReactNode;
+  /** Ações extras em cada linha, mostradas antes de "Editar". */
+  acoesLinha?: (item: T) => ReactNode;
   colunas: Coluna<T>[];
   formulario: (item: T | null, fechar: () => void) => ReactNode;
 }
@@ -64,10 +70,12 @@ export function PaginaLista<T extends { id: number }>(p: Props<T>) {
           onChange={(e) => { setBusca(e.target.value); setPagina(1); }}
         />
         <Segmentos opcoes={nomesFiltros} valor={filtro} onChange={(f) => { setFiltro(f); setPagina(1); }} />
+        {p.ferramentas?.(filtro)}
       </div>
       {p.extraFiltro?.(filtro)}
 
       {p.erro && <div className="alerta" role="alert">{p.erro}</div>}
+      {p.aviso && <div className="aviso" role="status">{p.aviso}</div>}
 
       <div className="cartao tabela">
         <table>
@@ -84,6 +92,7 @@ export function PaginaLista<T extends { id: number }>(p: Props<T>) {
                   <td key={c.titulo} data-titulo={c.titulo} className={c.direita ? 'direita' : ''}>{c.render(item)}</td>
                 ))}
                 <td className="direita acoes">
+                  {p.acoesLinha?.(item)}
                   <button className="link" onClick={() => setEditando(item)}>Editar</button>
                 </td>
               </tr>

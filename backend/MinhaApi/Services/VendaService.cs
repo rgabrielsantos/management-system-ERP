@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Net;
+using Microsoft.Extensions.Options;
 using MinhaApi.Models;
 using MinhaApi.Repositories;
 using MinhaApi.Services;
@@ -11,6 +10,8 @@ public class VendaService : IVendaService
     private readonly IProdutoRepository _produtoRepo;
     private readonly IClienteRepository _clienteRepo;
     private readonly IEmailService _email;
+    private readonly IFilaEmail _fila;
+    private readonly EmailSettings _emailCfg;
     private readonly IPdfService _pdf;
     private readonly ILogger<VendaService> _logger;
 
@@ -19,6 +20,8 @@ public class VendaService : IVendaService
         IProdutoRepository produto,
         IClienteRepository cliente,
         IEmailService email,
+        IFilaEmail fila,
+        IOptions<EmailSettings> emailCfg,
         IPdfService pdf,
         ILogger<VendaService> logger)
     {
@@ -26,6 +29,8 @@ public class VendaService : IVendaService
         _produtoRepo = produto;
         _clienteRepo = cliente;
         _email = email;
+        _fila = fila;
+        _emailCfg = emailCfg.Value;
         _pdf = pdf;
         _logger = logger;
     }
@@ -68,7 +73,7 @@ public class VendaService : IVendaService
             ?? throw new InvalidOperationException("A venda foi registrada, mas não foi possível carregá-la.");
 
         // Venda já está gravada: o e-mail nunca pode derrubar a resposta
-        EnviarComprovanteEmail(cliente, retorno);
+        var (statusEmail, destino) = AgendarComprovanteEmail(cliente, retorno);
 
         return new VendaResponse
         {
@@ -77,6 +82,8 @@ public class VendaService : IVendaService
             Id_venda = retorno.Id_venda,
             nomeProduto = retorno.nomeProduto,
             Valor_final = retorno.Valor_final,
+            EmailComprovante = statusEmail,
+            EmailDestino = destino,
         };
     }
 
@@ -111,47 +118,32 @@ public class VendaService : IVendaService
         };
     }
 
-    // Roda em segundo plano: a API responde sem esperar o SMTP.
-    // Se o app reiniciar no meio do envio, aquele e-mail se perde (fica só no log).
-    private void EnviarComprovanteEmail(Cliente cliente, Vendas venda)
+    // A venda já está gravada: o e-mail vai para a fila e é enviado em segundo plano
+    // (com novas tentativas). Nada aqui pode derrubar a resposta da venda.
+    private (string Status, string? Destino) AgendarComprovanteEmail(Cliente cliente, Vendas venda)
     {
-        if (!_email.Ativo || string.IsNullOrWhiteSpace(cliente.Email)) return;
+        if (!_email.Ativo) return ("desativado", null);
+        if (string.IsNullOrWhiteSpace(cliente.Email)) return ("sem-email", null);
 
-        var email = _email;
-        var pdf = _pdf;
-        var logger = _logger;
-
-        _ = Task.Run(async () =>
+        try
         {
-            try
-            {
-                var bytes = pdf.ComprovanteVenda(venda, cliente);
+            var conteudo = ComprovanteEmail.Montar(cliente, venda, _emailCfg.NomeRemetente, DateTime.Now);
+            var pdf = _pdf;
+            var agendado = _fila.Enfileirar(new EmailPendente(
+                cliente.Email,
+                conteudo,
+                () => new EmailAnexo($"comprovante-venda-{venda.Id_venda}.pdf", pdf.ComprovanteVenda(venda, cliente), "application/pdf"),
+                $"comprovante da venda {venda.Id_venda} (cliente {cliente.Id})"));
 
-                var nome = WebUtility.HtmlEncode(cliente.Nome);
-                var corpo = $@"
-                    <p>Olá, {nome}!</p>
-                    <p>Sua compra foi registrada com sucesso. O comprovante está em anexo.</p>
-                    <ul>
-                      <li><b>Venda nº:</b> {venda.Id_venda}</li>
-                      <li><b>Produto:</b> {WebUtility.HtmlEncode(venda.nomeProduto)}</li>
-                      <li><b>Quantidade:</b> {venda.Quantidade}</li>
-                      <li><b>Total:</b> {venda.Valor_final.ToString("C", new CultureInfo("pt-BR"))}</li>
-                    </ul>
-                    <p>Obrigado pela preferência.</p>";
-
-                await email.EnviarAsync(
-                    cliente.Email,
-                    $"Comprovante da venda nº {venda.Id_venda}",
-                    corpo,
-                    new EmailAnexo($"comprovante-{venda.Id_venda}.pdf", bytes, "application/pdf"));
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex,
-                    "Falha ao enviar e-mail da venda {IdVenda} para o cliente {IdCliente}",
-                    venda.Id_venda, cliente.Id);
-            }
-        });
+            if (agendado) return ("enviando", cliente.Email);
+            _logger.LogWarning("Fila de e-mail cheia: comprovante da venda {IdVenda} não foi enviado.", venda.Id_venda);
+            return ("fila-cheia", null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Falha ao preparar o e-mail da venda {IdVenda}.", venda.Id_venda);
+            return ("fila-cheia", null);
+        }
     }
 
     public IEnumerable<Vendas> GetAll()

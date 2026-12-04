@@ -121,6 +121,10 @@ builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 builder.Services.AddSingleton<IEmailService, EmailService>();
+// Fila de e-mails enviada em segundo plano, com novas tentativas (comprovante de venda)
+builder.Services.AddSingleton<FilaEmail>();
+builder.Services.AddSingleton<IFilaEmail>(sp => sp.GetRequiredService<FilaEmail>());
+builder.Services.AddHostedService<EnvioEmailWorker>();
 builder.Services.AddSingleton<IPdfService, PdfService>();
 builder.Services.AddSingleton<IExportService, ExportService>();
 var app = builder.Build();

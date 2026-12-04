@@ -24,6 +24,13 @@ export interface Funcionario {
 
 export interface Departamento { id: number; nome: string; descricao: string | null; funcionarioId: number; ativo: boolean }
 
+/** Resposta ao registrar uma venda: diz o que aconteceu com o comprovante por e-mail. */
+export interface VendaRegistrada {
+  id: number;
+  emailComprovante: 'enviando' | 'sem-email' | 'desativado' | 'fila-cheia' | null;
+  emailDestino: string | null;
+}
+
 export interface Venda {
   id: number; clienteId: number; produtoId: number; quantidade: number; valorFinal: number; dataVenda: string;
 }

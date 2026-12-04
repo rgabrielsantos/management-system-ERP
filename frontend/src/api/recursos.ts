@@ -8,10 +8,9 @@ export async function listar<T>(recurso: Recurso): Promise<T[]> {
   return data;
 }
 
-/** Cria (sem id) ou atualiza (com id). */
-export async function salvar(recurso: Recurso, dados: object | FormData, id?: number) {
-  if (id) await api.put(`/${recurso}/${id}`, dados);
-  else await api.post(`/${recurso}`, dados);
+/** Cria (sem id) ou atualiza (com id). Devolve o que a API respondeu. */
+export async function salvar<T = unknown>(recurso: Recurso, dados: object | FormData, id?: number): Promise<T> {
+  const { data } = id ? await api.put<T>(`/${recurso}/${id}`, dados) : await api.post<T>(`/${recurso}`, dados);
 
   if (recurso === 'vendas') {
     window.dispatchEvent(new Event(VENDAS_ATUALIZADAS));
@@ -21,6 +20,7 @@ export async function salvar(recurso: Recurso, dados: object | FormData, id?: nu
       // O evento local continua funcionando quando o armazenamento estiver indisponível.
     }
   }
+  return data;
 }
 
 /**
