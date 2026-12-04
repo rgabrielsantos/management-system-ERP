@@ -1,5 +1,12 @@
 // Campos conforme o banco_diagrama.sql (em camelCase, como o .NET devolve em JSON).
-export interface Cliente { id: number; nome: string; cpf: string; email: string | null; ativo: boolean }
+export interface Endereco {
+  id?: number; cep: string; logradouro: string; numero: string; complemento: string | null;
+  bairro: string; cidade: string; uf: string;
+}
+
+export interface Cliente {
+  id: number; nome: string; cpf: string; email: string | null; ativo: boolean; endereco: Endereco | null;
+}
 
 export interface Produto {
   id: number; nome: string; preco: number; estoque: number; ativo: boolean;
@@ -8,10 +15,12 @@ export interface Produto {
 
 export interface Fornecedor {
   id: number; nome: string; cnpj: string; telefone: string | null; email: string | null;
-  ativo: boolean; dataCadastro?: string;
+  ativo: boolean; dataCadastro?: string; endereco: Endereco | null;
 }
 
-export interface Funcionario { id: number; nome: string; dataInicio: string; ativo: boolean; fotoUrl: string | null }
+export interface Funcionario {
+  id: number; nome: string; dataInicio: string; ativo: boolean; fotoUrl: string | null; endereco: Endereco | null;
+}
 
 export interface Departamento { id: number; nome: string; descricao: string | null; funcionarioId: number; ativo: boolean }
 
