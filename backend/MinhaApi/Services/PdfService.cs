@@ -54,6 +54,8 @@ public class PdfService : IPdfService
                     var cpf = Formatadores.CpfMascarado(cliente?.Cpf);
                     if (cpf != "")
                         c.Item().Text($"CPF: {cpf}");
+                    if (cliente?.Endereco is not null)
+                        c.Item().Text(Formatadores.Endereco(cliente.Endereco));
                 });
 
                 col.Item().Table(t =>
@@ -84,9 +86,13 @@ public class PdfService : IPdfService
                     .Text($"Total: {Moeda(venda.Valor_final)}").FontSize(14).Bold();
             });
 
-            page.Footer().AlignCenter()
-                .Text("Documento sem valor fiscal")
-                .FontSize(8).FontColor(Colors.Grey.Medium);
+            page.Footer().AlignCenter().Column(f =>
+            {
+                f.Item().AlignCenter().Text($"Emitido em {DataHora(DateTime.Now)}")
+                    .FontSize(8).FontColor(Colors.Grey.Medium);
+                f.Item().AlignCenter().Text("Documento sem valor fiscal")
+                    .FontSize(8).FontColor(Colors.Grey.Medium);
+            });
         })).GeneratePdf();
     }
 
@@ -108,13 +114,7 @@ public class PdfService : IPdfService
             .Take(5)
             .ToList();
 
-        var periodo = (inicio, fim) switch
-        {
-            (null, null) => "Todo o período",
-            (not null, null) => $"A partir de {inicio:dd/MM/yyyy}",
-            (null, not null) => $"Até {fim:dd/MM/yyyy}",
-            _ => $"{inicio:dd/MM/yyyy} a {fim:dd/MM/yyyy}"
-        };
+        var periodo = Formatadores.Periodo(inicio, fim);
 
         void Kpi(IContainer c, string titulo, string valor) =>
             c.Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(k =>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
+using MinhaApi.Models;
 
 namespace MinhaApi.Services;
 
@@ -78,6 +79,70 @@ public class ExportService : IExportService
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
+    }
+
+    // ───────────── Relatório de vendas (Excel) ─────────────
+    private const string FormatoMoeda = "\"R$\" #,##0.00";
+    private const string FormatoDataHora = "dd/mm/yyyy hh:mm";
+
+    public ArquivoExportado RelatorioVendasXlsx(IReadOnlyList<Vendas> vendas, DateTime? inicio, DateTime? fim)
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("Vendas");
+
+        ws.Cell(1, 1).Value = "Relatório de vendas";
+        ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(16);
+        ws.Cell(2, 1).Value = $"Período: {Formatadores.Periodo(inicio, fim)}  •  Gerado em {DateTime.Now.ToString("dd/MM/yyyy HH:mm", Pt)}";
+        ws.Cell(2, 1).Style.Font.SetFontColor(XLColor.Gray);
+
+        string[] colunas = ["Nº", "Data", "Cliente", "Produto", "Quantidade", "Valor unitário", "Valor total"];
+        const int linhaCabecalho = 4;
+        for (int c = 0; c < colunas.Length; c++)
+            ws.Cell(linhaCabecalho, c + 1).Value = colunas[c];
+
+        if (vendas.Count == 0)
+        {
+            ws.Range(linhaCabecalho, 1, linhaCabecalho, colunas.Length).Style.Font.SetBold();
+            ws.Cell(linhaCabecalho + 1, 1).Value = "Nenhuma venda no período.";
+        }
+        else
+        {
+            int linha = linhaCabecalho + 1;
+            foreach (var v in vendas)
+            {
+                ws.Cell(linha, 1).Value = v.Id_venda;
+                ws.Cell(linha, 2).Value = v.Data_venda;
+                ws.Cell(linha, 3).Value = v.nomeCliente;
+                ws.Cell(linha, 4).Value = v.nomeProduto;
+                ws.Cell(linha, 5).Value = v.Quantidade;
+                ws.Cell(linha, 6).Value = v.Quantidade > 0 ? Math.Round(v.Valor_final / v.Quantidade, 2) : v.Valor_final;
+                ws.Cell(linha, 7).Value = v.Valor_final;
+                linha++;
+            }
+
+            // Tabela do Excel: botões de filtro e linha de totais com fórmulas (somam só o que estiver filtrado)
+            var tabela = ws.Range(linhaCabecalho, 1, linha - 1, colunas.Length).CreateTable("Vendas");
+            tabela.Theme = XLTableTheme.TableStyleMedium2;
+            tabela.ShowTotalsRow = true;
+            tabela.Field("Nº").TotalsRowLabel = "Total";
+            tabela.Field("Cliente").TotalsRowFunction = XLTotalsRowFunction.Count;
+            tabela.Field("Quantidade").TotalsRowFunction = XLTotalsRowFunction.Sum;
+            tabela.Field("Valor total").TotalsRowFunction = XLTotalsRowFunction.Sum;
+
+            ws.Column(2).Style.NumberFormat.Format = FormatoDataHora;
+            ws.Column(6).Style.NumberFormat.Format = FormatoMoeda;
+            ws.Column(7).Style.NumberFormat.Format = FormatoMoeda;
+            ws.SheetView.FreezeRows(linhaCabecalho);
+        }
+
+        ws.Columns(1, colunas.Length).AdjustToContents(linhaCabecalho, linhaCabecalho + vendas.Count + 1);
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return new ArquivoExportado(
+            ms.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"vendas-{Formatadores.PeriodoArquivo(inicio, fim)}.xlsx");
     }
 
     // ───────────── CSV (sem biblioteca) ─────────────

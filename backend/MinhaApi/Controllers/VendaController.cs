@@ -27,14 +27,17 @@ public class VendaController : ControllerBase
         _pdf = pdf;
     }
 
-    // inicio/fim opcionais; fim é inclusivo (vai até 23:59:59 do dia)
-    private IEnumerable<Vendas> Filtrar(DateTime? inicio, DateTime? fim)
+    // inicio/fim opcionais; fim é inclusivo (vai até 23:59:59 do dia). Ordena da mais antiga para a mais nova.
+    private List<Vendas> Filtrar(DateTime? inicio, DateTime? fim)
     {
         var vendas = _service.GetAll();
         if (inicio.HasValue) vendas = vendas.Where(v => v.Data_venda >= inicio.Value.Date);
         if (fim.HasValue) vendas = vendas.Where(v => v.Data_venda < fim.Value.Date.AddDays(1));
-        return vendas;
+        return vendas.OrderBy(v => v.Data_venda).ThenBy(v => v.Id_venda).ToList();
     }
+
+    private static bool PeriodoInvalido(DateTime? inicio, DateTime? fim)
+        => inicio.HasValue && fim.HasValue && inicio.Value.Date > fim.Value.Date;
 
     [HttpGet]
     public IActionResult GetAll()
@@ -43,15 +46,27 @@ public class VendaController : ControllerBase
         return Ok(produtos);
     }
 
-    // GET /api/venda/exportar?formato=xlsx&inicio=2026-11-01&fim=2026-11-30
+    // GET /api/vendas/exportar?formato=xlsx&inicio=2026-11-01&fim=2026-11-30   (xlsx, csv ou pdf)
     [HttpGet("exportar")]
     public IActionResult Exportar(
         [FromQuery] string formato = "xlsx",
         [FromQuery] DateTime? inicio = null,
         [FromQuery] DateTime? fim = null)
     {
+        if (PeriodoInvalido(inicio, fim))
+            return BadRequest(new { mensagem = "A data inicial não pode ser depois da data final." });
+
+        if (string.Equals(formato, "pdf", StringComparison.OrdinalIgnoreCase))
+            return ResumoPdf(inicio, fim);
+
         if (!_export.FormatoValido(formato))
-            return BadRequest(new { message = "Formato inválido. Use xlsx ou csv." });
+            return BadRequest(new { mensagem = "Formato inválido. Use xlsx, csv ou pdf." });
+
+        if (string.Equals(formato, "xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            var planilha = _export.RelatorioVendasXlsx(Filtrar(inicio, fim), inicio, fim);
+            return File(planilha.Bytes, planilha.ContentType, planilha.NomeArquivo);
+        }
 
         var dados = Filtrar(inicio, fim).Select(v => new
         {
@@ -67,18 +82,21 @@ public class VendaController : ControllerBase
         return File(arquivo.Bytes, arquivo.ContentType, arquivo.NomeArquivo);
     }
 
-    // GET /api/venda/resumo/pdf?inicio=2026-11-01&fim=2026-11-30
+    // GET /api/vendas/resumo/pdf?inicio=2026-11-01&fim=2026-11-30
     [HttpGet("resumo/pdf")]
     public IActionResult ResumoPdf(
         [FromQuery] DateTime? inicio = null,
         [FromQuery] DateTime? fim = null)
     {
-        var vendas = Filtrar(inicio, fim).ToList();
+        if (PeriodoInvalido(inicio, fim))
+            return BadRequest(new { mensagem = "A data inicial não pode ser depois da data final." });
+
+        var vendas = Filtrar(inicio, fim);
         var pdf = _pdf.ResumoVendas(vendas, inicio, fim);
-        return File(pdf, "application/pdf", $"resumo-vendas-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
+        return File(pdf, "application/pdf", $"vendas-{Formatadores.PeriodoArquivo(inicio, fim)}.pdf");
     }
 
-    // GET /api/venda/5/comprovante
+    // GET /api/vendas/5/comprovante
     [HttpGet("{id}/comprovante")]
     public IActionResult Comprovante(int id)
     {
@@ -103,7 +121,7 @@ public class VendaController : ControllerBase
         catch (ArgumentException ex)
         {
             // Cliente/produto inexistente, estoque, quantidade inválida -> 400 (antes dava 500)
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { mensagem = ex.Message });
         }
     }
 
@@ -118,7 +136,7 @@ public class VendaController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { mensagem = ex.Message });
         }
     }
 

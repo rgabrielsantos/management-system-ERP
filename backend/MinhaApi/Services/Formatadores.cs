@@ -1,7 +1,35 @@
+using System.Globalization;
+
 namespace MinhaApi.Services;
 
 public static class Formatadores
 {
+    private static string Dia(DateTime d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    // "01/11/2026 a 30/11/2026", "A partir de 01/11/2026", "Todo o período"...
+    public static string Periodo(DateTime? inicio, DateTime? fim) => (inicio, fim) switch
+    {
+        (null, null) => "Todo o período",
+        (DateTime i, null) => $"A partir de {Dia(i)}",
+        (null, DateTime f) => $"Até {Dia(f)}",
+        (DateTime i, DateTime f) when i.Date == f.Date => Dia(i),
+        (DateTime i, DateTime f) => $"{Dia(i)} a {Dia(f)}"
+    };
+
+    // Trecho para nome de arquivo: "2026-11-01_a_2026-11-30", "2026-11-01" ou "completo"
+    public static string PeriodoArquivo(DateTime? inicio, DateTime? fim)
+    {
+        static string D(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return (inicio, fim) switch
+        {
+            (null, null) => "completo",
+            (DateTime i, null) => $"desde_{D(i)}",
+            (null, DateTime f) => $"ate_{D(f)}",
+            (DateTime i, DateTime f) when i.Date == f.Date => D(i),
+            (DateTime i, DateTime f) => $"{D(i)}_a_{D(f)}"
+        };
+    }
+
     public static string SoNumeros(string? s)
         => s is null ? "" : new string(s.Where(c => c is >= '0' and <= '9').ToArray());
 
