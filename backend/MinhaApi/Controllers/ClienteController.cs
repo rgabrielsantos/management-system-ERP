@@ -41,6 +41,7 @@ ControllerBase
             c.Nome,
             c.Email,
             Cpf = Formatadores.Cpf(c.Cpf),
+            Endereco = Formatadores.Endereco(c.Endereco),
             c.Ativo
         });
 
@@ -61,7 +62,9 @@ ControllerBase
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var criado = _service.Create(cliente);
+        Cliente? criado;
+        try { criado = _service.Create(cliente); }
+        catch (ArgumentException e) { return BadRequest(new { mensagem = e.Message }); }
 
         return CreatedAtAction(nameof(GetById),
         new
@@ -73,7 +76,9 @@ ControllerBase
     [HttpPut("{id}")]
     public IActionResult Update(int id, [FromBody] Cliente cliente)
     {
-        var atualizado = _service.Update(id, cliente);
+        Cliente? atualizado;
+        try { atualizado = _service.Update(id, cliente); }
+        catch (ArgumentException e) { return BadRequest(new { mensagem = e.Message }); }
 
         if (atualizado == null) return NotFound();
 

@@ -38,7 +38,9 @@ ControllerBase
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var criado = _service.Create(fornecedores);
+        Fornecedores? criado;
+        try { criado = _service.Create(fornecedores); }
+        catch (ArgumentException e) { return BadRequest(new { mensagem = e.Message }); }
 
         return CreatedAtAction(nameof(GetById),
         new
@@ -50,7 +52,9 @@ ControllerBase
     [HttpPut("{id}")]
     public IActionResult Update(int id, [FromBody] Fornecedores fornecedores)
     {
-        var atualizado = _service.Update(id, fornecedores);
+        Fornecedores? atualizado;
+        try { atualizado = _service.Update(id, fornecedores); }
+        catch (ArgumentException e) { return BadRequest(new { mensagem = e.Message }); }
 
         if (atualizado == null) return NotFound();
 

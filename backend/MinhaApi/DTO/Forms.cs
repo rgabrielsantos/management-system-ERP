@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using MinhaApi.Models;
 using System.ComponentModel.DataAnnotations;
 
 namespace MinhaApi.DTO;
@@ -19,4 +20,7 @@ public sealed class FuncionarioForm
     public DateOnly DataInicio { get; set; }
     public bool Ativo { get; set; } = true;
     public IFormFile? Foto { get; set; }
+
+    /// <summary>Vem nos campos "endereco.cep", "endereco.logradouro"...; ausente = sem endereço.</summary>
+    public Endereco? Endereco { get; set; }
 }

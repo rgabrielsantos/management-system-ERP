@@ -49,7 +49,8 @@ public class FuncionarioController
                 Nome = form.Nome.Trim(),
                 Data_inicio = form.DataInicio,
                 Ativo = form.Ativo,
-                FotoUrl = await _imagens.SalvarAsync(form.Foto, cancellationToken)
+                FotoUrl = await _imagens.SalvarAsync(form.Foto, cancellationToken),
+                Endereco = form.Endereco
             };
             var criado = _service.Create(funcionario);
 
@@ -57,7 +58,7 @@ public class FuncionarioController
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { mensagem = ex.Message });
         }
     }
 
@@ -73,13 +74,14 @@ public class FuncionarioController
             existente.Data_inicio = form.DataInicio;
             existente.Ativo = form.Ativo;
             existente.FotoUrl = await _imagens.SalvarAsync(form.Foto, cancellationToken) ?? existente.FotoUrl;
+            existente.Endereco = form.Endereco;
             var atualizado = _service.Update(id, existente);
 
             return Ok(atualizado == null ? null : ComFotoPublica(atualizado));
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { mensagem = ex.Message });
         }
     }
 
