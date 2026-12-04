@@ -75,6 +75,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IDashboardRepository,
     DashboardRepository>();
+builder.Services.AddScoped<
+    IEnderecoRepository,
+    EnderecoRepository>();
 
 // ✅ Registra a Service
 builder.Services.AddScoped<
@@ -101,6 +104,17 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IDashboardService,
     DashboardService>();
+builder.Services.AddScoped<
+    IEnderecoService,
+    EnderecoService>();
+
+// Busca de CEP (ViaCEP com BrasilAPI de reserva), com cache em memória.
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<ICepService, CepService>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(5);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("SistemaGestao/1.0");
+});
 builder.Services.AddSingleton<LocalImageStorage>();
 
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
