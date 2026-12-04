@@ -63,3 +63,20 @@ mysql -u SEU_USUARIO -p sistema_gestao < backend/MinhaApi/Database/Migrations/00
 ## Endereço e busca de CEP
 
 Clientes, fornecedores e funcionários têm um endereço opcional. No formulário, os 8 números do CEP preenchem logradouro, bairro, cidade e UF. A API consulta o ViaCEP e, se ele falhar, a BrasilAPI (`GET /api/enderecos/cep/{cep}`), e guarda os CEPs encontrados em cache por 24 h. Sem internet, o endereço pode ser preenchido à mão.
+
+## Comprovante de venda por e-mail
+
+Ao registrar uma venda, o cliente com e-mail cadastrado recebe automaticamente uma mensagem com saudação (bom dia, boa tarde ou boa noite), o resumo da compra e o comprovante em PDF anexo. O envio acontece em segundo plano: a venda é salva na hora, e o e-mail tenta de novo até 3 vezes se o servidor SMTP falhar. A tela de Vendas avisa se o comprovante está sendo enviado ou se o cliente não tem e-mail.
+
+O envio vem desligado. Para ligar com uma conta Gmail, crie uma [senha de app](https://myaccount.google.com/apppasswords) (precisa da verificação em duas etapas ativa) e guarde tudo nos User Secrets, nunca no `appsettings.json`:
+
+```sh
+cd backend/MinhaApi
+dotnet user-secrets set "Email:Ativo" "true"
+dotnet user-secrets set "Email:Usuario" "sua.conta@gmail.com"
+dotnet user-secrets set "Email:Remetente" "sua.conta@gmail.com"
+dotnet user-secrets set "Email:Senha" "SENHA_DE_APP_DE_16_LETRAS"
+dotnet user-secrets set "Email:NomeRemetente" "Nome da Loja"
+```
+
+`Email:Host` (`smtp.gmail.com`) e `Email:Porta` (`587`) já estão no `appsettings.json`; troque-os se usar outro provedor. Ao iniciar, a API registra no log se o envio está ativo. Se a API for encerrada com e-mails ainda na fila, eles não são enviados; o comprovante continua disponível no botão **Comprovante** da tela de Vendas.
