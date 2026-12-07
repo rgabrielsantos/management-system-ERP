@@ -1,3 +1,10 @@
+USE sistema_gestao;
+
+ALTER TABLE usuarios
+  ADD COLUMN codigo_2fa_hash VARCHAR(255) NULL,
+  ADD COLUMN codigo_2fa_expira DATETIME NULL,
+  ADD COLUMN codigo_2fa_tentativas INT NOT NULL DEFAULT 0;
+
 CREATE DATABASE IF NOT EXISTS sistema_gestao DEFAULT CHARACTER SET utf8mb4;
 USE sistema_gestao;
 
@@ -101,5 +108,8 @@ CREATE TABLE usuarios (
   nome VARCHAR(150) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   senha_hash VARCHAR(255) NOT NULL,
-  ativo BOOLEAN NOT NULL DEFAULT TRUE
+  ativo BOOLEAN NOT NULL DEFAULT TRUE,
+  codigo_2fa_hash VARCHAR(255) NULL,
+  codigo_2fa_expira DATETIME NULL,
+  codigo_2fa_tentativas INT NOT NULL DEFAULT 0
 );
