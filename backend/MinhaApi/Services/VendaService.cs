@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
+using MinhaApi.DTO;
+using MinhaApi.Hubs;
 using MinhaApi.Models;
 using MinhaApi.Repositories;
 using MinhaApi.Services;
-using MinhaApi.DTO;
 
 public class VendaService : IVendaService
 {
@@ -14,25 +16,28 @@ public class VendaService : IVendaService
     private readonly EmailSettings _emailCfg;
     private readonly IPdfService _pdf;
     private readonly ILogger<VendaService> _logger;
+    private readonly IHubContext<VendasHub> _hubContext;
 
     public VendaService(
         IVendaRepository repo,
-        IProdutoRepository produto,
-        IClienteRepository cliente,
+        IProdutoRepository produtoRepo,
+        IClienteRepository clienteRepo,
         IEmailService email,
         IFilaEmail fila,
         IOptions<EmailSettings> emailCfg,
         IPdfService pdf,
-        ILogger<VendaService> logger)
+        ILogger<VendaService> logger,
+        IHubContext<VendasHub> hubContext)
     {
         _repo = repo;
-        _produtoRepo = produto;
-        _clienteRepo = cliente;
+        _produtoRepo = produtoRepo;
+        _clienteRepo = clienteRepo;
         _email = email;
         _fila = fila;
         _emailCfg = emailCfg.Value;
         _pdf = pdf;
         _logger = logger;
+        _hubContext = hubContext;
     }
 
     public VendaResponse Create(VendaRequest venda)
@@ -74,6 +79,9 @@ public class VendaService : IVendaService
 
         // Venda já está gravada: o e-mail nunca pode derrubar a resposta
         var (statusEmail, destino) = AgendarComprovanteEmail(cliente, retorno);
+
+        // Notifica o dashboard em tempo real sem travar a resposta da venda
+        _ = NotificarNovaVendaAsync(retorno);
 
         return new VendaResponse
         {
@@ -143,6 +151,23 @@ public class VendaService : IVendaService
         {
             _logger.LogError(ex, "Falha ao preparar o e-mail da venda {IdVenda}.", venda.Id_venda);
             return ("fila-cheia", null);
+        }
+    }
+
+    private async Task NotificarNovaVendaAsync(Vendas venda)
+    {
+        try
+        {
+            await _hubContext.Clients.All.SendAsync("NovaVendaRegistrada", new
+            {
+                id = venda.Id_venda,
+                valorTotal = venda.Valor_final,
+                data = venda.Data_venda
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Falha ao notificar venda #{IdVenda} via SignalR.", venda.Id_venda);
         }
     }
 
