@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { VENDAS_ATUALIZADAS } from '../api/recursos';
 import { lerSessao } from '../api/sessao';
@@ -6,6 +6,7 @@ import loja from '../assets/loja.svg';
 import { GraficoLinha, type Ponto } from '../components/GraficoLinha';
 import { Cabecalho, Indicadores, Segmentos } from '../components/ui';
 import { useRecurso } from '../hooks/useRecurso';
+import { useVendasSignalR } from '../hooks/useVendasSignalR';
 import type { Cliente, Produto, Venda } from '../types';
 import { chaveDia, dataCurta, dataHora, diasAtras, moeda } from '../utils/format';
 
@@ -43,6 +44,16 @@ export default function Inicio() {
   const hoje = diasAtras(0);
   const [de, setDe] = useState(diasAtras(14));
   const [ate, setAte] = useState(hoje);
+
+  // Callback para quando uma nova venda chegar via SignalR
+  const handleNovaVenda = useCallback((venda: any) => {
+    console.log('🔔 Nova venda recebida via SignalR:', venda);
+    // Recarrega as vendas para atualizar o dashboard
+    void recarregarVendas();
+  }, [recarregarVendas]);
+
+  // Conecta ao SignalR Hub
+  const isConnected = useVendasSignalR(handleNovaVenda);
 
   useEffect(() => {
     const atualizar = () => { void recarregarVendas(); };
@@ -91,6 +102,22 @@ export default function Inicio() {
       </section>
 
       {erro && <div className="alerta" role="alert">{erro}</div>}
+
+      {/* Indicador visual opcional do status do SignalR */}
+      <div style={{ 
+        position: 'fixed', 
+        bottom: '20px', 
+        right: '20px', 
+        padding: '8px 12px', 
+        borderRadius: '4px',
+        fontSize: '12px',
+        backgroundColor: isConnected ? '#10b981' : '#ef4444',
+        color: 'white',
+        zIndex: 1000,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+      }}>
+        {isConnected ? '🟢 Tempo Real Ativo' : '🔴 Desconectado'}
+      </div>
 
       <Indicadores itens={[
         { rotulo: 'Vendas hoje', valor: moeda(deHoje.reduce((s, v) => s + v.valorFinal, 0)), detalhe: 'valor total do dia' },
