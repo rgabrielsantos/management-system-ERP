@@ -1,4 +1,5 @@
 public interface IAuthService
 {
-    LoginResponse Login(LoginRequest request);
+    Task<LoginResponse> LoginAsync(LoginRequest request);
+    LoginResponse VerificarCodigo(VerificarCodigoRequest request);
 }
