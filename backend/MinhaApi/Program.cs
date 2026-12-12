@@ -4,6 +4,7 @@ using MinhaApi.Services;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using MinhaApi.Hubs;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,29 +27,33 @@ builder.Services
   .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
   .AddJwtBearer(opt =>
   {
-      opt.TokenValidationParameters = new TokenValidationParameters
-      {
-          ValidateIssuerSigningKey = true,
-          IssuerSigningKey = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(jwtKey)),
-          ValidateIssuer = true,
-          ValidIssuer = builder.Configuration["Jwt:Issuer"],
-          ValidateAudience = true,
-          ValidAudience = builder.Configuration["Jwt:Audience"],
-          ValidateLifetime = true
-      };
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/vendas"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
   });
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("FrontendPolicy", policy =>
+    options.AddPolicy("Frontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:5174")
-              .AllowAnyHeader()
+        policy.WithOrigins("http://localhost:5173") // porta do teu Vite
               .AllowAnyMethod()
-              .WithExposedHeaders("Content-Disposition");
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
@@ -141,4 +146,5 @@ app.UseStaticFiles();
 app.UseAuthentication();  // 1º quem é você?
 app.UseAuthorization();   // 2º você pode entrar?
 app.MapControllers();
+app.MapHub<VendasHub>("/hubs/vendas");
 app.Run();
