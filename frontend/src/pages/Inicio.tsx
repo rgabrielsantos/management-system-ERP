@@ -45,12 +45,21 @@ export default function Inicio() {
   const [de, setDe] = useState(diasAtras(14));
   const [ate, setAte] = useState(hoje);
 
-  // Callback para quando uma nova venda chegar via SignalR
-  const handleNovaVenda = useCallback((venda: any) => {
-    console.log('🔔 Nova venda recebida via SignalR:', venda);
-    // Recarrega as vendas para atualizar o dashboard
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  // Quando o SignalR avisa de uma nova venda: atualiza os números e mostra um aviso na tela
+  const handleNovaVenda = useCallback((venda: unknown) => {
     void recarregarVendas();
+    const v = venda as { id?: number; valorTotal?: number } | null;
+    setAviso(`Nova venda registrada${v?.id ? ` (nº ${v.id})` : ''}${v?.valorTotal != null ? ` • ${moeda(v.valorTotal)}` : ''}`);
   }, [recarregarVendas]);
+
+  // O aviso some sozinho depois de 6 segundos
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 6000);
+    return () => clearTimeout(t);
+  }, [aviso]);
 
   // Conecta ao SignalR Hub
   const isConnected = useVendasSignalR(handleNovaVenda);
@@ -102,6 +111,17 @@ export default function Inicio() {
       </section>
 
       {erro && <div className="alerta" role="alert">{erro}</div>}
+
+      {aviso && (
+        <div role="status" onClick={() => setAviso(null)} style={{
+          position: 'fixed', top: '20px', right: '20px', maxWidth: '320px',
+          padding: '14px 18px', borderRadius: '10px', cursor: 'pointer',
+          background: '#172554', color: '#fff', fontWeight: 600, fontSize: '14px',
+          zIndex: 1100, boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
+        }}>
+          🔔 {aviso}
+        </div>
+      )}
 
       {/* Indicador visual opcional do status do SignalR */}
       <div style={{ 

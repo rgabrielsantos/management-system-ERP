@@ -1,42 +1,42 @@
 import { useEffect, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
+import { lerSessao } from '../api/sessao';
 
-export function useVendasSignalR(onNovaVenda: (venda: any) => void) {
-    const [connected, setConnected] = useState(false);
+// VITE_API_URL termina em /api; o hub fica na raiz do servidor (/hubs/vendas)
+const URL_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:5077/api').replace(/\/api\/?$/, '');
 
-    useEffect(() => {
-        // Ajuste 'token' conforme o nome que você usa no localStorage/sessionStorage
-        const token = localStorage.getItem('token'); 
-        if (!token) return;
+export function useVendasSignalR(onNovaVenda: (venda: unknown) => void) {
+  const [connected, setConnected] = useState(false);
 
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5077';
-        
-        const connection = new signalR.HubConnectionBuilder()
-            // O token deve ser passado na query string para o [Authorize] funcionar
-            .withUrl(`${apiUrl}/hubs/vendas?access_token=${encodeURIComponent(token)}`)
-            .withAutomaticReconnect()
-            .build();
+  useEffect(() => {
+    const token = lerSessao()?.token;
+    if (!token) return;
 
-        connection.on('NovaVendaRegistrada', (venda) => {
-            console.log('🔔 Nova venda recebida via SignalR:', venda);
-            onNovaVenda(venda);
-        });
+    let ativo = true;
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl(`${URL_BASE}/hubs/vendas`, { accessTokenFactory: () => token })
+      .withAutomaticReconnect()
+      .configureLogging(signalR.LogLevel.Warning)
+      .build();
 
-        connection.start()
-            .then(() => {
-                console.log('✅ Conectado ao SignalR Hub (Vendas)');
-                setConnected(true);
-            })
-            .catch((err) => {
-                console.error('❌ Erro ao conectar ao SignalR Hub:', err);
-                setConnected(false);
-            });
+    connection.on('NovaVendaRegistrada', (venda) => onNovaVenda(venda));
+    connection.onclose(() => ativo && setConnected(false));
+    connection.onreconnected(() => ativo && setConnected(true));
 
-        // Limpeza ao desmontar o componente
-        return () => {
-            connection.stop();
-        };
-    }, [onNovaVenda]);
+    // O timeout evita a conexão "fantasma" do StrictMode: se a tela desmontar
+    // antes de 0 ms, o cleanup cancela e a conexão nem chega a começar.
+    const inicio = setTimeout(() => {
+      connection.start()
+        .then(() => { if (ativo) setConnected(true); })
+        .catch(() => { if (ativo) setConnected(false); });
+    }, 0);
 
-    return connected;
+    return () => {
+      ativo = false;
+      clearTimeout(inicio);
+      void connection.stop();
+    };
+  }, [onNovaVenda]);
+
+  return connected;
 }

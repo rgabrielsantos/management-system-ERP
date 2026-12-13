@@ -23,7 +23,7 @@ public class AuthController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message }); // 401
+            return Unauthorized(new { mensagem = ex.Message }); // 401
         }
         catch (InvalidOperationException ex)
         {
@@ -43,7 +43,7 @@ public class AuthController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message }); // 401
+            return Unauthorized(new { mensagem = ex.Message }); // 401
         }
     }
 }

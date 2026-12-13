@@ -32,6 +32,10 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Credenciais inválidas.");
 
 
+        // 2FA é opcional: com Auth:Exigir2FA = false (padrão) o login devolve o token direto.
+        if (!_config.GetValue<bool>("Auth:Exigir2FA"))
+            return MontarResposta(usuario);
+
         if (!_email.Ativo)
             throw new InvalidOperationException("O envio de e-mail não está configurado.");
 
@@ -78,13 +82,15 @@ public class AuthService : IAuthService
         _repo.LimparCodigo(usuario.Id); // o código só vale uma vez
 
 
-        return new LoginResponse
-        {
-            Token = GerarToken(usuario),
-            Nome = usuario.Nome,
-            Email = usuario.Email
-        };
+        return MontarResposta(usuario);
     }
+
+    private LoginResponse MontarResposta(Usuario usuario) => new()
+    {
+        Token = GerarToken(usuario),
+        Nome = usuario.Nome,
+        Email = usuario.Email
+    };
 
     private string GerarToken(Usuario u)
     {

@@ -1,3 +1,4 @@
+using Microsoft.OpenApi.Models;
 using QuestPDF.Infrastructure;
 using MinhaApi.Repositories;
 using MinhaApi.Services;
@@ -22,11 +23,27 @@ if (args.Contains("--bootstrap-admin", StringComparer.OrdinalIgnoreCase))
 
 QuestPDF.Settings.License = LicenseType.Community;
 
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "";
+if (jwtKey.Length < 32)
+    throw new InvalidOperationException("Jwt:Key precisa ter pelo menos 32 caracteres.");
+
 builder.Services
   .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-  .AddJwtBearer(opt =>
+  .AddJwtBearer(options =>
   {
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ValidateIssuer = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidateAudience = true,
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        ValidateLifetime = true
+    };
+
+    // SignalR (WebSocket) não consegue mandar o header Authorization:
+    // o token vai na query string, só para o hub de vendas.
     options.Events = new JwtBearerEvents
     {
         OnMessageReceived = context =>
@@ -45,15 +62,41 @@ builder.Services
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Cole apenas o token, sem a palavra Bearer."
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // porta do teu Vite
+        policy.WithOrigins(
+                  "http://localhost:5173", "http://127.0.0.1:5173",
+                  "http://localhost:5174", "http://127.0.0.1:5174")   // portas do Vite
               .AllowAnyMethod()
               .AllowAnyHeader()
-              .AllowCredentials();
+              .AllowCredentials()
+              // sem isso o front não lê o nome do arquivo baixado (Excel/PDF)
+              .WithExposedHeaders("Content-Disposition");
     });
 });
 
@@ -141,7 +184,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors("FrontendPolicy");
+app.UseCors("Frontend");
 app.UseStaticFiles();
 app.UseAuthentication();  // 1º quem é você?
 app.UseAuthorization();   // 2º você pode entrar?

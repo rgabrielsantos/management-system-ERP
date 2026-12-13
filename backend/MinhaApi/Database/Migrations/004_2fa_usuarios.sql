@@ -113,3 +113,10 @@ CREATE TABLE usuarios (
   codigo_2fa_expira DATETIME NULL,
   codigo_2fa_tentativas INT NOT NULL DEFAULT 0
 );
+
+USE sistema_gestao;
+
+ALTER TABLE usuarios
+  ADD COLUMN codigo_2fa_hash VARCHAR(255) NULL,
+  ADD COLUMN codigo_2fa_expira DATETIME NULL,
+  ADD COLUMN codigo_2fa_tentativas INT NOT NULL DEFAULT 0;

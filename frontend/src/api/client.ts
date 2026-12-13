@@ -13,8 +13,8 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(undefined, (erro) => {
-  // token expirado: volta para o login (menos quando o 401 vem do próprio login)
-  if (axios.isAxiosError(erro) && erro.response?.status === 401 && erro.config?.url !== '/auth/login') {
+  // token expirado: volta para o login (menos quando o 401 vem do próprio login/verificação de código)
+  if (axios.isAxiosError(erro) && erro.response?.status === 401 && !erro.config?.url?.startsWith('/auth/')) {
     limparSessao();
     window.location.assign('/login');
   }
