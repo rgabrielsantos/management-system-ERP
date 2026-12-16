@@ -185,9 +185,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Frontend");
+app.UseDefaultFiles();                
 app.UseStaticFiles();
 app.UseAuthentication();  // 1º quem é você?
 app.UseAuthorization();   // 2º você pode entrar?
 app.MapControllers();
 app.MapHub<VendasHub>("/hubs/vendas");
+app.MapFallbackToFile("index.html");  
 app.Run();

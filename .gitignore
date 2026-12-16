@@ -20,7 +20,11 @@ backend/MinhaApi/wwwroot/uploads/
 .env
 .env.*
 !.env.example
+!.env.production
 
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Pasta de publish (contém credenciais)
+publicar/
